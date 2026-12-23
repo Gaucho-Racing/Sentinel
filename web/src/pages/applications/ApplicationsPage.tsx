@@ -84,7 +84,8 @@ export default function ApplicationsPage() {
             </span>
           </div>
           <p className="mb-4 text-xs text-muted-foreground">
-            Clients named <code className="font-mono">*-dev</code>, used for local
+            Clients named <code className="font-mono">*-dev</code> or{" "}
+            <code className="font-mono">*-development</code>, used for local
             development and testing.
           </p>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
