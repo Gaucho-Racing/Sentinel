@@ -6,7 +6,7 @@ import (
 )
 
 const Name = "sentinel-discord"
-const Version = "5.15.3"
+const Version = "5.15.4"
 
 func FormattedNameWithVersion() string {
 	return Name + ":v" + Version

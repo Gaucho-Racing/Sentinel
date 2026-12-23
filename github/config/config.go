@@ -12,7 +12,7 @@ import (
 )
 
 const Name = "sentinel-github"
-const Version = "5.15.3"
+const Version = "5.15.4"
 const InternalServiceName = "sentinel-github"
 
 var Env = env("ENV", "PROD")
