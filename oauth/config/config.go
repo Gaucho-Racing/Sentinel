@@ -5,7 +5,7 @@ import (
 )
 
 const Name = "sentinel-oauth"
-const Version = "5.15.4"
+const Version = "5.15.5"
 
 func FormattedNameWithVersion() string {
 	return Name + ":v" + Version
