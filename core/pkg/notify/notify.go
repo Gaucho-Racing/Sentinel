@@ -37,12 +37,42 @@ type SMS struct {
 	Body     string
 }
 
+type Discord struct {
+	ChannelIDs []string
+	BotID      string
+	Category   string
+	Content    string
+	Embeds     []Embed
+}
+
+type Embed struct {
+	Title       string       `json:"title,omitempty"`
+	Description string       `json:"description,omitempty"`
+	URL         string       `json:"url,omitempty"`
+	Color       int          `json:"color,omitempty"`
+	Timestamp   string       `json:"timestamp,omitempty"`
+	Fields      []EmbedField `json:"fields,omitempty"`
+}
+
+type EmbedField struct {
+	Name   string `json:"name"`
+	Value  string `json:"value"`
+	Inline bool   `json:"inline,omitempty"`
+}
+
 type sendRequest struct {
-	Channel    string        `json:"channel"`
-	Category   string        `json:"category,omitempty"`
-	Recipients recipients    `json:"recipients"`
-	Email      *emailContent `json:"email,omitempty"`
-	SMS        *smsContent   `json:"sms,omitempty"`
+	Channel    string          `json:"channel"`
+	Category   string          `json:"category,omitempty"`
+	Recipients recipients      `json:"recipients"`
+	Email      *emailContent   `json:"email,omitempty"`
+	SMS        *smsContent     `json:"sms,omitempty"`
+	Discord    *discordContent `json:"discord,omitempty"`
+}
+
+type discordContent struct {
+	BotID   string  `json:"bot_id,omitempty"`
+	Content string  `json:"content,omitempty"`
+	Embeds  []Embed `json:"embeds,omitempty"`
 }
 
 type smsContent struct {
@@ -51,8 +81,9 @@ type smsContent struct {
 }
 
 type recipients struct {
-	EntityIDs []string `json:"entity_ids"`
-	GroupIDs  []string `json:"group_ids"`
+	EntityIDs         []string `json:"entity_ids"`
+	GroupIDs          []string `json:"group_ids"`
+	DiscordChannelIDs []string `json:"discord_channel_ids,omitempty"`
 }
 
 type emailContent struct {
@@ -90,6 +121,20 @@ func (c Client) SendSMS(ctx context.Context, sms SMS) error {
 		Category:   sms.Category,
 		Recipients: recipients{EntityIDs: []string{sms.EntityID}, GroupIDs: []string{}},
 		SMS:        &smsContent{SenderID: sms.SenderID, Body: sms.Body},
+	})
+}
+
+// SendDiscord posts to guild channels through Notify's Discord bot. An empty
+// BotID uses Notify's default bot.
+func (c Client) SendDiscord(ctx context.Context, msg Discord) error {
+	if c.BaseURL == "" || c.Token == "" {
+		return ErrNotConfigured
+	}
+	return c.send(ctx, sendRequest{
+		Channel:    "DISCORD",
+		Category:   msg.Category,
+		Recipients: recipients{EntityIDs: []string{}, GroupIDs: []string{}, DiscordChannelIDs: msg.ChannelIDs},
+		Discord:    &discordContent{BotID: msg.BotID, Content: msg.Content, Embeds: msg.Embeds},
 	})
 }
 
