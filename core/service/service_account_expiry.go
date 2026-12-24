@@ -20,6 +20,8 @@ const serviceAccountExpiryLookback = 7 * 24 * time.Hour
 
 const serviceAccountExpiryNotifyTimeout = 10 * time.Second
 
+const devopsDiscordChannelID = "1560188083461423134"
+
 type expiredServiceAccount struct {
 	ServiceAccountID string
 	Name             string
@@ -34,7 +36,7 @@ type expiredServiceAccount struct {
 // inserting its row, and only the replica whose insert lands sends it.
 func StartServiceAccountExpiryAlerts() {
 	interval := config.ServiceAccountExpiryInterval
-	if config.ServiceAccountExpiryChannelID == "" || interval <= 0 {
+	if interval <= 0 {
 		logger.SugarLogger.Infof("service account expiry alerts: disabled")
 		return
 	}
@@ -126,7 +128,7 @@ func sendExpiryAlert(sa expiredServiceAccount) error {
 
 	expired := sa.ExpiresAt.Unix()
 	return notify.Client{BaseURL: config.NotifyURL, Token: token}.SendDiscord(ctx, notify.Discord{
-		ChannelIDs: []string{config.ServiceAccountExpiryChannelID},
+		ChannelIDs: []string{devopsDiscordChannelID},
 		BotID:      config.NotifyDiscordSenderID,
 		Category:   "service-account-expiry",
 		Embeds: []notify.Embed{{

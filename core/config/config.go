@@ -55,10 +55,6 @@ var DatabaseName = os.Getenv("DATABASE_NAME")
 // wire. Default 1h; set to 0 (or any non-positive duration) to disable.
 var ConditionalSyncInterval = parseDurationOr("CONDITIONAL_SYNC_INTERVAL", time.Hour)
 
-// ServiceAccountExpiryChannelID is the Discord channel that hears about
-// service account tokens expiring. Empty disables the alerts.
-var ServiceAccountExpiryChannelID = os.Getenv("SERVICE_ACCOUNT_EXPIRY_DISCORD_CHANNEL_ID")
-
 // ServiceAccountExpiryInterval is how often each replica checks for newly
 // expired service account tokens. Non-positive disables the check.
 var ServiceAccountExpiryInterval = parseDurationOr("SERVICE_ACCOUNT_EXPIRY_INTERVAL", 5*time.Minute)
