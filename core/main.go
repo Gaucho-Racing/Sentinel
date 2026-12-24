@@ -25,6 +25,7 @@ func main() {
 	service.TriggerReconcileAllConditional()
 	// Periodic safety-net sweep on a configurable interval.
 	service.StartReconcileConditionalCron()
+	service.StartServiceAccountExpiryAlerts()
 
 	api.Run()
 }

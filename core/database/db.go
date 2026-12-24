@@ -45,6 +45,7 @@ func Init() {
 			&model.ApplicationRedirectURI{},
 			&model.EntityLogin{},
 			&model.ServiceAccount{},
+			&model.ServiceAccountExpiryNotice{},
 			&model.Group{},
 			&model.GroupMember{},
 			&model.GroupJoinRequest{},

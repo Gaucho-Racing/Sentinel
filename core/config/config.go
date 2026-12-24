@@ -55,6 +55,10 @@ var DatabaseName = os.Getenv("DATABASE_NAME")
 // wire. Default 1h; set to 0 (or any non-positive duration) to disable.
 var ConditionalSyncInterval = parseDurationOr("CONDITIONAL_SYNC_INTERVAL", time.Hour)
 
+// ServiceAccountExpiryInterval is how often each replica checks for newly
+// expired service account tokens. Non-positive disables the check.
+var ServiceAccountExpiryInterval = parseDurationOr("SERVICE_ACCOUNT_EXPIRY_INTERVAL", 5*time.Minute)
+
 func parseDurationOr(envKey string, fallback time.Duration) time.Duration {
 	raw := os.Getenv(envKey)
 	if raw == "" {
