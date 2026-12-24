@@ -20,7 +20,7 @@ const serviceAccountExpiryLookback = 7 * 24 * time.Hour
 
 const serviceAccountExpiryNotifyTimeout = 10 * time.Second
 
-const devopsDiscordChannelID = "1560188083461423134"
+const devopsDiscordChannelID = "1253546219498766357"
 
 type expiredServiceAccount struct {
 	ServiceAccountID string
