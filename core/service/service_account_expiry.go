@@ -11,6 +11,7 @@ import (
 	"github.com/gaucho-racing/sentinel/core/model"
 	"github.com/gaucho-racing/sentinel/core/pkg/logger"
 	"github.com/gaucho-racing/sentinel/core/pkg/notify"
+	"github.com/golang-jwt/jwt/v5"
 	"gorm.io/gorm/clause"
 )
 
@@ -82,27 +83,47 @@ func announceExpiredServiceAccounts() {
 	}
 }
 
-// findUnannouncedExpiredServiceAccounts looks only at each account's latest
-// token: rotating replaces it, so an older expired token is no longer the
-// account's credential.
+// findUnannouncedExpiredServiceAccounts judges each account by the token it
+// was issued at create or rotate time (signed_token), not by its newest token
+// row: sentinel-core mints itself short-lived tokens on demand, and those
+// expiring means nothing. A token that has since been revoked is skipped.
 func findUnannouncedExpiredServiceAccounts(now time.Time) ([]expiredServiceAccount, error) {
-	var rows []expiredServiceAccount
-	err := database.DB.Raw(`
-		SELECT sa.id AS service_account_id, sa.name, sa.application_id, t.id AS token_id, t.expires_at
-		FROM service_account sa
-		JOIN LATERAL (
-			SELECT id, expires_at FROM auth_token
-			WHERE entity_id = sa.entity_id
-			ORDER BY created_at DESC
-			LIMIT 1
-		) t ON true
-		WHERE t.expires_at <= ? AND t.expires_at > ?
-			AND NOT EXISTS (SELECT 1 FROM service_account_expiry_notice n WHERE n.token_id = t.id)
-		ORDER BY t.expires_at`, now, now.Add(-serviceAccountExpiryLookback)).Scan(&rows).Error
-	if err != nil {
-		return nil, fmt.Errorf("find expired service accounts: %w", err)
+	var accounts []model.ServiceAccount
+	if err := database.DB.Where("signed_token <> ''").Find(&accounts).Error; err != nil {
+		return nil, fmt.Errorf("list service accounts: %w", err)
 	}
-	return rows, nil
+	cutoff := now.Add(-serviceAccountExpiryLookback)
+	var expired []expiredServiceAccount
+	for _, sa := range accounts {
+		var claims jwt.RegisteredClaims
+		if _, _, err := jwt.NewParser().ParseUnverified(sa.SignedToken, &claims); err != nil || claims.ExpiresAt == nil || claims.ID == "" {
+			logger.SugarLogger.Warnf("service account expiry alerts: unreadable token for %s", sa.ID)
+			continue
+		}
+		expiresAt := claims.ExpiresAt.Time
+		if expiresAt.After(now) || !expiresAt.After(cutoff) {
+			continue
+		}
+		var live int64
+		if err := database.DB.Model(&model.Token{}).Where("id = ?", claims.ID).Count(&live).Error; err != nil {
+			return nil, fmt.Errorf("check token for %s: %w", sa.ID, err)
+		}
+		var announced int64
+		if err := database.DB.Model(&model.ServiceAccountExpiryNotice{}).Where("token_id = ?", claims.ID).Count(&announced).Error; err != nil {
+			return nil, fmt.Errorf("check notice for %s: %w", sa.ID, err)
+		}
+		if live == 0 || announced > 0 {
+			continue
+		}
+		expired = append(expired, expiredServiceAccount{
+			ServiceAccountID: sa.ID,
+			Name:             sa.Name,
+			ApplicationID:    sa.ApplicationID,
+			TokenID:          claims.ID,
+			ExpiresAt:        expiresAt,
+		})
+	}
+	return expired, nil
 }
 
 func claimExpiryNotice(sa expiredServiceAccount) (bool, error) {
